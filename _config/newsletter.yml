@@ -30,5 +30,8 @@ SilverShop\Newsletter\Service\NewsletterService:
   checkout_enabled: true
   # GDPR default: the checkout opt-in starts unchecked.
   checkout_default_checked: false
+  # The step that shows the opt-in in core's stepped checkout: 'auto' (contact details, where the email is entered,
+  # else the summary step), 'contactdetails', 'shippingaddress' or 'summary'. '' shows it on no step.
+  checkout_step: 'auto'
   # Sender address for the confirm email (falls back to store-profile / SiteConfig / admin email when empty).
   from_email: ''

@@ -31,6 +31,8 @@ nl:
     ConfirmSubject: 'Bevestig je aanmelding voor de nieuwsbrief van {shop}'
   SilverShop\Newsletter\Extension\NewsletterCheckoutExtension:
     OptIn: 'Houd mij per e-mail op de hoogte van nieuws en aanbiedingen'
+  SilverShop\Model\Order:
+    db_NewsletterOptIn: 'Aanmelding nieuwsbrief'
   SilverShop\Newsletter\Extension\NewsletterAccountExtension:
     Title: 'E-mailvoorkeuren'
     Subscribe: 'Meld mij aan voor de nieuwsbrief'

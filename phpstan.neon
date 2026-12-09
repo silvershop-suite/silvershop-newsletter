@@ -5,9 +5,10 @@ parameters:
     level: 5
     paths:
         - src
-    # These extensions integrate with silvershop/core (a SOFT dependency, absent from the standalone analysis).
-    # They are only ever attached behind class_exists() guards in _config.php, and are exercised live on a shop.
+    # These classes integrate with silvershop/core, a SOFT dependency (in require-dev only, for the tests). They are
+    # only attached or declared behind class_exists() guards, so they stay out of the analysis of the module itself.
     excludePaths:
+        - src/Checkout/NewsletterOptInCheckoutComponent.php
         - src/Extension/NewsletterCheckoutExtension.php
         - src/Extension/NewsletterOrderExtension.php
         - src/Extension/NewsletterAccountExtension.php

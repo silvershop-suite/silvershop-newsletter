@@ -14,6 +14,11 @@
     <!-- Line-length (and other) warnings are reported but don't fail the build; real errors still do. -->
     <config name="ignore_warnings_on_exit" value="1"/>
 
+    <!-- Declared only when silvershop/core (a soft dependency) is installed: the class_exists() guard before it. -->
+    <rule ref="PSR1.Files.SideEffects.FoundWithSymbols">
+        <exclude-pattern>src/Checkout/NewsletterOptInCheckoutComponent.php</exclude-pattern>
+    </rule>
+
     <rule ref="PSR12">
         <!-- SilverStripe template/contract methods are PascalCase by convention (e.g. SignupForm()). -->
         <exclude name="PSR1.Methods.CamelCapsMethodName"/>

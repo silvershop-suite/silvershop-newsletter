@@ -52,9 +52,16 @@ Then run `dev/build?flush=1`.
   Override `templates/SilverShop/Newsletter/Includes/NewsletterSignup.ss` in your theme to restyle it.
   The form is protected by `silverstripe/spamprotection` when installed, with a built-in honeypot fallback.
 - **Checkout opt-in** — when `silvershop/core` is present, a *"Keep me up to date"* checkbox is added to the
-  single-page checkout OrderForm via the composable `updateOrderForm` extend hook (it **stacks** with
-  vat-compliance and any other checkout-touching module — no `SinglePageCheckoutComponentConfig` Injector
-  override). Default **off** (GDPR). The checkbox is read back on `onPlaceOrder`.
+  checkout. Default **off** (GDPR). The order's email is subscribed when the order is placed (`onPlaceOrder`).
+  - *One-page checkout:* the checkbox is added to the OrderForm via the composable `updateOrderForm` extend hook (it
+    **stacks** with vat-compliance and any other checkout-touching module — no `SinglePageCheckoutComponentConfig`
+    Injector override), and read back from the submitting request when that request places the order.
+  - *Stepped checkout:* the checkbox shows once, on the step set in `checkout_step` (by default the contact details
+    step, where the email is entered; the summary step when the checkout has no contact details step or skips it
+    for a logged-in customer). It is a checkout component in that step's form, so core saves the choice with the
+    step, on the order (`Order.NewsletterOptIn`), and the subscription on placement no longer depends on the request
+    that places the order (an offsite payment places it on its return or webhook). Run `dev/build` after updating,
+    for the new order column.
 - **Double opt-in** — guests are emailed a tokenised confirm link (`newsletter/confirm/<token>`) and only count as
   subscribed once they click it. Logged-in members are auto-confirmed (configurable).
 - **Unsubscribe** — a tokenised one-click link (`newsletter/unsubscribe/<token>`), no login required.
@@ -109,6 +116,7 @@ SilverShop\Newsletter\Service\NewsletterService:
   member_auto_confirm: true    # logged-in members skip the confirm email
   checkout_enabled: true       # show the checkout opt-in checkbox (needs silvershop/core)
   checkout_default_checked: false
+  checkout_step: 'auto'        # stepped checkout: 'auto', 'contactdetails', 'shippingaddress', 'summary' or '' (none)
   from_email: ''               # defaults to store-profile / SiteConfig ContactEmail / admin email
 ```
 
@@ -121,9 +129,10 @@ composer run stan    # phpstan (cambis/silverstan, level 5)
 composer run test    # phpunit
 ```
 
-The three core-integration extensions (`NewsletterCheckoutExtension`, `NewsletterOrderExtension`,
-`NewsletterAccountExtension`) reference `silvershop/core` and are therefore excluded from the standalone phpstan
-run (core is a soft dependency, absent from the core-less analysis); they are exercised on a live shop.
+The core-integration classes (`NewsletterCheckoutExtension`, `NewsletterOrderExtension`,
+`NewsletterAccountExtension`, `NewsletterOptInCheckoutComponent`) reference `silvershop/core` and are therefore
+excluded from the phpstan run (core is a soft dependency). `silvershop/core` is in `require-dev` so the tests cover
+the checkout opt-in in both checkouts.
 
 ## License
 

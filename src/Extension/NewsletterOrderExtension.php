@@ -10,9 +10,14 @@ use SilverStripe\Core\Extension;
 use SilverStripe\Core\Injector\Injector;
 
 /**
- * Reads the checkout opt-in checkbox back when the order is placed and upserts a subscription for the order's
- * email. Uses the order's `onPlaceOrder` extend hook (core's OrderProcessor fires it mid-placement, while the
- * submitting request — carrying the checkbox POST value — is still the registered HTTPRequest).
+ * Subscribes the order's email when the order is placed and the customer opted in at checkout. Uses the order's
+ * `onPlaceOrder` extend hook (core's OrderProcessor fires it mid-placement). The opt-in comes from:
+ *
+ *  - the one-page checkout: the checkbox POST value of the submitting request, which is still the registered
+ *    HTTPRequest when that request places the order;
+ *  - the stepped checkout: `NewsletterOptIn` on the order, saved by the step that shows the opt-in
+ *    ({@link \SilverShop\Newsletter\Checkout\NewsletterOptInCheckoutComponent}), so it holds whichever request
+ *    places the order.
  *
  * Only attached when silvershop/core is installed (guarded in the module's _config.php). Guests go through the
  * normal double-opt-in; a logged-in member is auto-confirmed per NewsletterService config.
@@ -22,19 +27,17 @@ use SilverStripe\Core\Injector\Injector;
  */
 class NewsletterOrderExtension extends Extension
 {
+    private static array $db = [
+        'NewsletterOptIn' => 'Boolean',
+    ];
+
     public function onPlaceOrder(): void
     {
-        // Only the live submitting web request carries the opt-in checkbox. Read it from the registered
-        // HTTPRequest service rather than Controller::curr(): on CLI / queued-job order placement no request
-        // is registered, so we skip cleanly (mirrors Director::currentRequest(), and avoids incidentally
-        // constructing an empty singleton). Controller::has_curr() was removed in SilverStripe 6.
-        $injector = Injector::inst();
-        $request = $injector->has(HTTPRequest::class) ? $injector->get(HTTPRequest::class) : null;
-        if (!$request instanceof HTTPRequest || !$request->postVar('SubscribeNewsletter')) {
+        $order = $this->getOwner();
+        if (!$order->getField('NewsletterOptIn') && !$this->optedInOnRequest()) {
             return;
         }
 
-        $order = $this->getOwner();
         $email = (string) $order->getLatestEmail();
         if ($email === '') {
             return;
@@ -47,5 +50,19 @@ class NewsletterOrderExtension extends Extension
             'Surname' => (string) $order->Surname,
             'Member' => ($member && $member->exists()) ? $member : null,
         ]);
+    }
+
+    /**
+     * Whether the submitting request carries the one-page checkout's ticked checkbox. Read from the registered
+     * HTTPRequest service rather than Controller::curr(): on CLI / queued-job order placement no request is
+     * registered, so this is false (mirrors Director::currentRequest(), and avoids incidentally constructing an empty
+     * singleton). Controller::has_curr() was removed in SilverStripe 6.
+     */
+    private function optedInOnRequest(): bool
+    {
+        $injector = Injector::inst();
+        $request = $injector->has(HTTPRequest::class) ? $injector->get(HTTPRequest::class) : null;
+
+        return $request instanceof HTTPRequest && (bool) $request->postVar('SubscribeNewsletter');
     }
 }

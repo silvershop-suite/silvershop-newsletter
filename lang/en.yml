@@ -31,6 +31,8 @@ en:
     ConfirmSubject: 'Please confirm your newsletter subscription to {shop}'
   SilverShop\Newsletter\Extension\NewsletterCheckoutExtension:
     OptIn: 'Keep me up to date with news and offers by email'
+  SilverShop\Model\Order:
+    db_NewsletterOptIn: 'Newsletter opt-in'
   SilverShop\Newsletter\Extension\NewsletterAccountExtension:
     Title: 'Email preferences'
     Subscribe: 'Subscribe me to the newsletter'

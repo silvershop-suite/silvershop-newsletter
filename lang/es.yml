@@ -31,6 +31,8 @@ es:
     ConfirmSubject: 'Confirme su suscripción al boletín de {shop}'
   SilverShop\Newsletter\Extension\NewsletterCheckoutExtension:
     OptIn: 'Manténganme informado de novedades y ofertas por correo electrónico'
+  SilverShop\Model\Order:
+    db_NewsletterOptIn: 'Suscripción al boletín'
   SilverShop\Newsletter\Extension\NewsletterAccountExtension:
     Title: 'Preferencias de correo'
     Subscribe: 'Suscribirme al boletín'
