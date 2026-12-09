@@ -12,10 +12,12 @@ use SilverStripe\Control\Email\Email;
 use SilverStripe\Core\Config\Configurable;
 use SilverStripe\Core\Extensible;
 use SilverStripe\Core\Injector\Injectable;
+use SilverStripe\Core\Injector\Injector;
 use SilverStripe\Model\ArrayData;
 use SilverStripe\ORM\FieldType\DBDatetime;
 use SilverStripe\Security\Member;
 use SilverStripe\SiteConfig\SiteConfig;
+use SilverStripe\View\TemplateEngine;
 
 /**
  * The orchestration layer for subscriptions: it upserts a {@link NewsletterSubscription} from any signup surface
@@ -195,7 +197,7 @@ class NewsletterService
 
         try {
             Email::create()
-                ->setHTMLTemplate('SilverShop\\Newsletter\\Email\\ConfirmEmail')
+                ->setHTMLTemplate($this->htmlTemplate('SilverShop\\Newsletter\\Email\\ConfirmEmail'))
                 ->setPlainTemplate('SilverShop\\Newsletter\\Email\\ConfirmEmailPlain')
                 ->setData($data)
                 ->setTo($subscription->Email)
@@ -290,5 +292,16 @@ class NewsletterService
         }
 
         return (string) \SilverStripe\i18n\i18n::get_locale();
+    }
+
+    /**
+     * Core's shared email shell (header and footer of every shop email) when silvershop/core provides it (6.2+),
+     * else the standalone layout of the same email.
+     */
+    private function htmlTemplate(string $template): string
+    {
+        $shell = Injector::inst()->create(TemplateEngine::class)->hasTemplate('SilverShop\\Includes\\OrderEmailHeader');
+
+        return $shell ? $template : $template . 'Standalone';
     }
 }
