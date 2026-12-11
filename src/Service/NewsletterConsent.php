@@ -33,6 +33,30 @@ class NewsletterConsent
     }
 
     /**
+     * Whether the address asked not to be emailed: it unsubscribed, bounced or was cleaned, and has no active
+     * subscription with consent in any language. Other modules use this to leave it out of their own marketing
+     * emails (abandoned-cart reminders, for example), also when they don't need a newsletter opt-in themselves.
+     */
+    public static function suppressed(string $email): bool
+    {
+        $email = trim(mb_strtolower($email));
+        if ($email === '' || self::has($email)) {
+            return false;
+        }
+
+        return NewsletterSubscription::get()
+            ->filter([
+                'Email' => $email,
+                'Status' => [
+                    NewsletterSubscription::STATUS_UNSUBSCRIBED,
+                    NewsletterSubscription::STATUS_BOUNCED,
+                    NewsletterSubscription::STATUS_CLEANED,
+                ],
+            ])
+            ->exists();
+    }
+
+    /**
      * The consenting subscription for an email (the most recent), or null.
      */
     public static function subscription(string $email): ?NewsletterSubscription

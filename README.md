@@ -84,6 +84,10 @@ if (!\SilverStripe\Core\Manifest\ModuleLoader::inst()->getManifest()->getModule(
 }
 ```
 
+`NewsletterConsent::suppressed($email)` says the opposite: the address unsubscribed, bounced or was cleaned and has
+no active subscription with consent in any language. Use it to leave an address out of other marketing emails,
+also where you don't need a newsletter opt-in (abandoned-cart does this in every consent mode).
+
 ## ESP providers
 
 The core ships a `NewsletterProvider` interface + a config-driven `NewsletterProviderRegistry` + a default
@@ -101,7 +105,8 @@ With a remote provider active and configured:
 
 - subscribe / confirm / unsubscribe enqueue a **`NewsletterSyncJob`** (retryable, in QueuedJobAdmin);
 - `newsletter/webhook/<provider>` receives ESP webhooks (unsubscribe / bounce / cleaned) and maps them back onto
-  the local status, so the local list never drifts from the ESP;
+  the local status, so the local list never drifts from the ESP. An unsubscribe, bounce or clean counts for every
+  sign-up of that address (all languages); a subscribe only for the newest one;
 - `sake tasks:NewsletterResync --run` performs a full CLI resync of every subscribed record (dry-run without
   `--run`).
 

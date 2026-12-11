@@ -168,18 +168,25 @@ class NewsletterService
             return null;
         }
 
-        $subscription = NewsletterSubscription::get()->filter('Email', $email)->first();
-        if (!$subscription) {
-            return null;
+        // Newest first. A stop (unsubscribed, bounced, cleaned) counts for the address, so for every sign-up of it,
+        // in every language; a new subscription only for the newest, so no consent is assumed for the others.
+        $subscriptions = NewsletterSubscription::get()->filter('Email', $email)->sort(['Created' => 'DESC', 'ID' => 'DESC']);
+        if ($status === NewsletterSubscription::STATUS_SUBSCRIBED) {
+            $subscriptions = $subscriptions->limit(1);
         }
 
-        $subscription->Status = $status;
-        if ($status === NewsletterSubscription::STATUS_UNSUBSCRIBED && !$subscription->UnsubscribedAt) {
-            $subscription->UnsubscribedAt = DBDatetime::now()->getValue();
+        $newest = null;
+        foreach ($subscriptions as $subscription) {
+            /** @var NewsletterSubscription $subscription */
+            $subscription->Status = $status;
+            if ($status === NewsletterSubscription::STATUS_UNSUBSCRIBED && !$subscription->UnsubscribedAt) {
+                $subscription->UnsubscribedAt = DBDatetime::now()->getValue();
+            }
+            $subscription->write();
+            $newest ??= $subscription;
         }
-        $subscription->write();
 
-        return $subscription;
+        return $newest;
     }
 
     /**

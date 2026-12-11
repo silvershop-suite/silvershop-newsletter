@@ -85,4 +85,45 @@ class NewsletterServiceTest extends SapphireTest
         $this->assertNull($service->applyWebhookEvent('unknown@example.com', NewsletterSubscription::STATUS_BOUNCED));
         $this->assertNull($service->applyWebhookEvent('bounce@example.com', 'NotAStatus'));
     }
+
+    public function testAStopFromTheProviderCountsForEverySignUpOfTheAddress(): void
+    {
+        $service = NewsletterService::create();
+        NewsletterService::config()->set('double_opt_in', false);
+        $service->subscribe('multi@example.com', ['Locale' => 'en_US']);
+        $service->subscribe('multi@example.com', ['Locale' => 'nl_NL']);
+        $service->subscribe('other@example.com', ['Locale' => 'en_US']);
+
+        $this->assertNotNull($service->applyWebhookEvent('MULTI@example.com', NewsletterSubscription::STATUS_UNSUBSCRIBED));
+
+        $statuses = NewsletterSubscription::get()->filter('Email', 'multi@example.com')->column('Status');
+        $this->assertCount(2, $statuses);
+        $this->assertSame([NewsletterSubscription::STATUS_UNSUBSCRIBED], array_values(array_unique($statuses)));
+        foreach (NewsletterSubscription::get()->filter('Email', 'multi@example.com') as $subscription) {
+            $this->assertNotEmpty($subscription->UnsubscribedAt);
+        }
+        $this->assertSame(
+            NewsletterSubscription::STATUS_SUBSCRIBED,
+            NewsletterSubscription::get()->filter('Email', 'other@example.com')->first()->Status,
+            'Other addresses are untouched'
+        );
+    }
+
+    public function testASubscribeFromTheProviderOnlyTouchesTheNewestSignUp(): void
+    {
+        $service = NewsletterService::create();
+        NewsletterService::config()->set('double_opt_in', false);
+        $service->subscribe('back@example.com', ['Locale' => 'en_US']);
+        $service->subscribe('back@example.com', ['Locale' => 'nl_NL']);
+        $service->applyWebhookEvent('back@example.com', NewsletterSubscription::STATUS_UNSUBSCRIBED);
+
+        $out = $service->applyWebhookEvent('back@example.com', NewsletterSubscription::STATUS_SUBSCRIBED);
+
+        $this->assertSame('nl_NL', $out->Locale);
+        $this->assertSame(
+            NewsletterSubscription::STATUS_UNSUBSCRIBED,
+            NewsletterSubscription::get()->filter(['Email' => 'back@example.com', 'Locale' => 'en_US'])->first()->Status,
+            'No subscription is assumed for the other language'
+        );
+    }
 }
